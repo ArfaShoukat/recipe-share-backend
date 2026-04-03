@@ -57,19 +57,15 @@ const verifyToken = (req, res, next) => {
 };
 
 // --- ROUTES ---
-
 app.get('/', (req, res) => res.send("Recipe API is Running... 🚀"));
 
-// 1. REGISTER
 app.post('/api/register', async (req, res) => {
   const { email, password } = req.body;
   try {
     const existingUser = await User.findOne({ email });
     if (existingUser) return res.status(400).json({ message: "User already exists." });
-
     const hashedPassword = await bcrypt.hash(password, 10);
     const newUser = new User({ email, password: hashedPassword });
-
     await newUser.save();
     res.status(201).json({ message: "User registered successfully! ✅" });
   } catch (error) {
@@ -77,7 +73,6 @@ app.post('/api/register', async (req, res) => {
   }
 });
 
-// 2. LOGIN
 app.post('/api/login', async (req, res) => {
   const { email, password } = req.body;
   try {
@@ -93,7 +88,6 @@ app.post('/api/login', async (req, res) => {
   }
 });
 
-// 3. GET ALL RECIPES
 app.get('/api/recipes', async (req, res) => {
   try {
     const data = await Recipe.find().populate('owner', 'email');
@@ -103,7 +97,6 @@ app.get('/api/recipes', async (req, res) => {
   }
 });
 
-// 4. GET SINGLE RECIPE (Edit & Detail page ke liye)
 app.get('/api/recipes/:id', async (req, res) => {
   try {
     const recipe = await Recipe.findById(req.params.id);
@@ -114,7 +107,6 @@ app.get('/api/recipes/:id', async (req, res) => {
   }
 });
 
-// 5. CREATE RECIPE
 app.post('/api/recipes', verifyToken, async (req, res) => {
   try {
     const recipe = new Recipe({ ...req.body, owner: req.userId });
@@ -125,10 +117,8 @@ app.post('/api/recipes', verifyToken, async (req, res) => {
   }
 });
 
-// 6. UPDATE RECIPE (Edit Functionality)
 app.put('/api/recipes/:id', verifyToken, async (req, res) => {
   try {
-    // Sirf wahi user edit kar sake jisne recipe banayi ho
     const updatedRecipe = await Recipe.findOneAndUpdate(
       { _id: req.params.id, owner: req.userId },
       req.body,
@@ -141,7 +131,6 @@ app.put('/api/recipes/:id', verifyToken, async (req, res) => {
   }
 });
 
-// 7. DELETE RECIPE
 app.delete('/api/recipes/:id', verifyToken, async (req, res) => {
   try {
     const deleted = await Recipe.findOneAndDelete({ _id: req.params.id, owner: req.userId });
@@ -152,6 +141,10 @@ app.delete('/api/recipes/:id', verifyToken, async (req, res) => {
   }
 });
 
-// Port Start
-const PORT = 5000;
-app.listen(PORT, '0.0.0.0', () => console.log(`Server running on port ${PORT} 🚀`));
+// --- VERCEL EXPORT FIX ---
+const PORT = process.env.PORT || 5000;
+if (process.env.NODE_ENV !== 'production') {
+  app.listen(PORT, () => console.log(`Server running on port ${PORT} 🚀`));
+}
+
+module.exports = app; // Vercel ke liye export lazmi hai
